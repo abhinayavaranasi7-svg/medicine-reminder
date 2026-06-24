@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medicine Reminder System</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f4f6f9}
+.navbar{background:#1976d2;color:#fff;text-align:center;padding:15px;font-size:24px;font-weight:bold}
+.navbar button{width:auto;margin:5px;padding:8px 15px}
+.page{display:none;padding:30px}
+.active{display:block}
+.container,.card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,.15)}
+.container{max-width:450px;margin:auto}
+input,select{width:100%;padding:10px;margin:8px 0}
+button{width:100%;padding:10px;background:#1976d2;color:#fff;border:none;border-radius:5px;cursor:pointer}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.hero{text-align:center;padding:80px 20px}
+.success{color:green}.error{color:red}
+li{list-style:none;background:#eef3ff;padding:8px;margin:5px 0;border-radius:5px}
+.logout{background:red}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+Medicine Reminder System<br>
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('register')">Register</button>
+<button onclick="showPage('login')">Login</button>
+<button onclick="showPage('dashboard')">Dashboard</button>
+</div>
+
+<div id="home" class="page active">
+<div class="hero">
+<h1>Medicine Reminder System</h1>
+<p>Take medicines on time with smart reminders.</p>
+<button onclick="showPage('register')">Get Started</button>
+</div>
+</div>
+
+<div id="register" class="page">
+<div class="container">
+<h2>Register</h2>
+<input id="name" placeholder="Full Name">
+<input id="phone" placeholder="Phone Number">
+<input id="password" type="password" placeholder="Password">
+<input id="confirmPassword" type="password" placeholder="Confirm Password">
+<button onclick="registerUser()">Register</button>
+<p id="registerMessage"></p>
+</div>
+</div>
+
+<div id="login" class="page">
+<div class="container">
+<h2>Login</h2>
+<input id="loginPhone" placeholder="Phone Number">
+<input id="loginPassword" type="password" placeholder="Password">
+<button onclick="loginUser()">Login</button>
+<p id="loginMessage"></p>
+</div>
+</div>
+
+<div id="dashboard" class="page">
+<h2 align="center">Dashboard</h2>
+<div class="dashboard">
+
+<div class="card">
+<h3>Patient Details</h3>
+<p><b>Name:</b> <span id="patientName"></span></p>
+<p><b>Phone:</b> <span id="patientPhone"></span></p>
+<input id="age" placeholder="Age">
+<select id="gender"><option>Male</option><option>Female</option><option>Other</option></select>
+<input id="disease" placeholder="Disease">
+<input id="emergency" placeholder="Emergency Contact">
+<button onclick="savePatientDetails()">Save Details</button>
+
+<button onclick="callEmergency()">Emergency Call</button>
+</div>
+
+<div class="card">
+<h3>Add Medicine</h3>
+<input id="medicineName" placeholder="Medicine Name">
+<input id="medicineTime" type="time">
+<button onclick="addMedicine()">Add Medicine</button>
+</div>
+
+<div class="card">
+<h3>Medicine List</h3>
+<ul id="medicineList"></ul>
+</div>
+
+<div class="card">
+<h3>Account</h3>
+<button onclick="showPage('home')">Back Home</button>
+<button class="logout" onclick="logoutUser()">Logout</button>
+</div>
+
+</div>
+</div>
+
+<audio id="alarmSound">
+<source src="C:\Users\varan\Downloads\mixkit-warning-alarm-buzzer-991.wav" type="audio/mpeg">
+</audio>
+
+<script>
+let medicines=[];
+if("Notification" in window){Notification.requestPermission();}
+
+function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+function registerUser(){
+
+let n = document.getElementById("name").value.trim();
+let p = document.getElementById("phone").value.trim();
+let pw = document.getElementById("password").value;
+let c = document.getElementById("confirmPassword").value;
+
+if(n === "" || p === "" || pw === "" || c === ""){
+document.getElementById("registerMessage").innerHTML =
+"<span class='error'>Fill all fields</span>";
+return;
+}
+
+if(p.length !== 10){
+document.getElementById("registerMessage").innerHTML =
+"<span class='error'>Enter valid 10-digit phone number</span>";
+return;
+}
+
+if(pw !== c){
+document.getElementById("registerMessage").innerHTML =
+"<span class='error'>Passwords do not match</span>";
+return;
+}
+
+localStorage.setItem("name", n);
+localStorage.setItem("phone", p);
+localStorage.setItem("password", pw);
+
+document.getElementById("registerMessage").innerHTML =
+"<span class='success'>Registration Successful</span>";
+
+setTimeout(function(){
+showPage("login");
+},1000);
+
+}
+function loginUser(){
+if(loginPhone.value===localStorage.getItem("phone") &&
+loginPassword.value===localStorage.getItem("password")){
+patientName.innerText=localStorage.getItem("name");
+patientPhone.innerText=localStorage.getItem("phone");
+showPage('dashboard');
+}else{
+loginMessage.innerHTML="<span class='error'>Invalid Login</span>";
+}
+}
+
+function savePatientDetails(){
+localStorage.setItem("age",age.value);
+localStorage.setItem("gender",gender.value);
+localStorage.setItem("disease",disease.value);
+localStorage.setItem("emergency",emergency.value);
+alert("Details Saved");
+}
+
+function callEmergency(){
+let n=emergency.value||localStorage.getItem("emergency");
+if(n) window.location.href="tel:"+n;
+}
+
+function addMedicine(){
+if(!medicineName.value||!medicineTime.value) return;
+medicines.push({name:medicineName.value,time:medicineTime.value});
+displayMedicines();
+medicineName.value=""; medicineTime.value="";
+}
+
+function displayMedicines(){
+medicineList.innerHTML="";
+medicines.forEach((m,i)=>{
+medicineList.innerHTML+=`<li><b>${m.name}</b> - ${m.time}<br><button onclick="deleteMedicine(${i})">Delete</button></li>`;
+});
+}
+
+function deleteMedicine(i){
+medicines.splice(i,1); displayMedicines();
+}
+
+function logoutUser(){
+showPage('home');
+}
+
+setInterval(()=>{
+let d=new Date();
+let t=String(d.getHours()).padStart(2,'0')+":"+String(d.getMinutes()).padStart(2,'0');
+medicines.forEach(m=>{
+if(m.time===t){
+document.getElementById("alarmSound").play();
+alert("🔔 Time to take: "+m.name);
+if(Notification.permission==="granted"){
+new Notification("Medicine Reminder",{body:"Time to take: "+m.name});
+}
+}
+});
+},60000);
+</script>
+</body>
+</html>
